@@ -26,67 +26,74 @@
             <button id="mode-observe-btn" class="mode-btn" onclick="setInteractionMode('observe')" title="僅瀏覽與拖曳地圖，不觸發佔領或標記">👁 觀察模式</button>
             <button id="mode-occupy-btn" class="mode-btn active" onclick="setInteractionMode('occupy')" title="點擊地圖進行公會佔領或放置標記">⚔ 佔領模式</button>
           </div>
-          <div id="unified-action-status">目前操作：公海 佔領</div>
+          <div id="unified-action-status">目前操作：公海 (點擊佔領)</div>
 
-          <!-- 筆刷與快速佔領設定區 -->
-          <div id="brush-section" class="tool-section">
-            <div style="display: flex; gap: 6px; align-items: center;">
-              <button id="quick-fill-toggle" onclick="toggleQuickFill()" title="開啟後按住左鍵拖曳即可連續佔領">快速佔領：OFF</button>
-              <button id="reset-guild-btn" onclick="clearCurrentGuildTerritory()" title="一鍵清除目前選中公會的所有佔領海域">清除海域</button>
-            </div>
-            
-            <div id="brush-control-panel" style="margin-top: 8px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                <span style="color: #ccc; font-size: 13px;">筆刷大小：<strong id="brush-size-display" style="color: #4db8ff;">1 格</strong></span>
+          <!-- 摺疊區 1：佔領與筆刷設定 -->
+          <details id="brush-section" class="tool-accordion" open>
+            <summary class="accordion-header">🖌 佔領與筆刷設定</summary>
+            <div class="accordion-body">
+              <div style="display: flex; gap: 6px; align-items: center;">
+                <button id="quick-fill-toggle" onclick="toggleQuickFill()" title="開啟後按住左鍵拖曳即可連續佔領或清除">快速佔領：OFF</button>
+                <button id="reset-guild-btn" onclick="clearCurrentGuildTerritory()" title="一鍵清除目前選中公會的所有佔領海域">清除海域</button>
               </div>
-              <div class="brush-size-buttons">
-                <button class="brush-size-btn active" data-size="1" onclick="setBrushSize(1)" title="單格 (半徑 0)">1格</button>
-                <button class="brush-size-btn" data-size="2" onclick="setBrushSize(2)" title="小範圍 (半徑 1，共7格)">7格</button>
-                <button class="brush-size-btn" data-size="3" onclick="setBrushSize(3)" title="中範圍 (半徑 2，共19格)">19格</button>
-                <button class="brush-size-btn" data-size="4" onclick="setBrushSize(4)" title="大範圍 (半徑 3，共37格)">37格</button>
+              <div id="brush-control-panel" style="margin-top: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                  <span style="color: #ccc; font-size: 12px;">筆刷大小：<strong id="brush-size-display" style="color: #4db8ff;">1 格</strong></span>
+                </div>
+                <div class="brush-size-buttons">
+                  <button class="brush-size-btn active" data-size="1" onclick="setBrushSize(1)" title="單格 (半徑 0)">1格</button>
+                  <button class="brush-size-btn" data-size="2" onclick="setBrushSize(2)" title="小範圍 (半徑 1，共7格)">7格</button>
+                  <button class="brush-size-btn" data-size="3" onclick="setBrushSize(3)" title="中範圍 (半徑 2，共19格)">19格</button>
+                  <button class="brush-size-btn" data-size="4" onclick="setBrushSize(4)" title="大範圍 (半徑 3，共37格)">37格</button>
+                </div>
+                <input type="range" id="brush-size-slider" min="1" max="4" value="1" step="1" oninput="setBrushSize(parseInt(this.value))">
               </div>
-              <input type="range" id="brush-size-slider" min="1" max="4" value="1" step="1" oninput="setBrushSize(parseInt(this.value))">
             </div>
-          </div>
+          </details>
 
-          <!-- 地圖開放階段與地標顯示 -->
-          <div id="phase-section" style="margin-top: 8px; border-top: 1px solid #555; padding-top: 8px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="color: white; font-size: 13px;">地圖階段：</span>
-              <button id="landmark-toggle" onclick="toggleLandmarks()">隱藏地標：OFF</button>
+          <!-- 摺疊區 2：戰術標記與清除 -->
+          <details id="marker-section" class="tool-accordion" open>
+            <summary class="accordion-header">🚩 戰術標記與清除</summary>
+            <div class="accordion-body">
+              <div style="display: flex; gap: 6px; align-items: center; justify-content: space-between;">
+                <div style="display: flex; gap: 5px;">
+                  <button class="marker-btn attack" onclick="selectMarkerTool('attack')" title="進攻">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M 4 21 L 2 19 L 4 17 L 1 14 L 3 12 L 6 15 L 18 3 L 20 3 L 20 5 L 8 17 L 11 20 L 9 22 L 6 19 Z M 6 3 L 4 3 L 4 5 L 10 11 L 12 9 Z M 12 13 L 16 17 L 13 20 L 15 22 L 18 19 L 20 21 L 22 19 L 20 17 L 23 14 L 21 12 L 18 15 L 14 11 Z"/></svg>
+                  </button>
+                  <button class="marker-btn defend" onclick="selectMarkerTool('defend')" title="防守">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M12,1L3,5v6c0,5.55,3.84,10.74,9,12c5.16-1.26,9-6.45,9-12V5L12,1z M12,11.99h7c-0.53,4.12-3.28,7.79-7,8.94V12H5V6.3 l7-3.11V11.99z"/></svg>
+                  </button>
+                  <button class="marker-btn ban" onclick="selectMarkerTool('ban')" title="禁止">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8 0-1.84.62-3.54 1.66-4.92L16.92 18.34C15.54 19.38 13.84 20 12 20zm8-8c0 1.84-.62 3.54-1.66 4.92L7.08 5.66C8.46 4.62 10.16 4 12 4c4.41 0 8 3.59 8 8z"/></svg>
+                  </button>
+                  <button class="marker-btn warn" onclick="selectMarkerTool('warn')" title="注意">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M1,21h22L12,2L1,21z M13,18h-2v-2h2V18z M13,14h-2v-4h2V14z"/></svg>
+                  </button>
+                  <button class="marker-btn clear" onclick="selectMarkerTool('clear')" title="大面積清除標記 (依筆刷大小)"></button>
+                </div>
+              </div>
+              <div style="margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                <div style="display: flex; align-items: center; gap: 4px;">
+                  <span style="color: #ccc; font-size: 12px;">數值(億):</span>
+                  <input type="number" id="marker-value" placeholder="選填" oninput="updateMarkerValue(this.value)" style="width: 56px; background: #333; color: white; border: 1px solid #555; border-radius: 3px; padding: 3px 5px; font-size: 12px;">
+                </div>
+                <button id="clear-all-markers-btn" type="button" onclick="clearAllMarkers()" title="一鍵清除地圖上所有戰術標記">全部清除標記</button>
+              </div>
             </div>
-            <div style="margin-top: 6px; display: flex; gap: 4px;">
-              <button class="phase-btn active" onclick="setPhase(1)">第一天</button>
-              <button class="phase-btn" onclick="setPhase(2)">第二天</button>
-              <button class="phase-btn" onclick="setPhase(3)">第三天</button>
-            </div>
-          </div>
+          </details>
 
-          <!-- 戰術標記功能 -->
-          <div id="marker-section" style="margin-top: 8px; border-top: 1px solid #555; padding-top: 8px;">
-            <span style="color: white; font-size: 13px;">戰術標記（與佔領共用切換）：</span><br>
-            
-            <div style="display: flex; gap: 5px; margin-top: 5px;">
-              <button class="marker-btn attack" onclick="selectMarkerTool('attack')" title="進攻">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="white"><path d="M 4 21 L 2 19 L 4 17 L 1 14 L 3 12 L 6 15 L 18 3 L 20 3 L 20 5 L 8 17 L 11 20 L 9 22 L 6 19 Z M 6 3 L 4 3 L 4 5 L 10 11 L 12 9 Z M 12 13 L 16 17 L 13 20 L 15 22 L 18 19 L 20 21 L 22 19 L 20 17 L 23 14 L 21 12 L 18 15 L 14 11 Z"/></svg>
-              </button>
-              <button class="marker-btn defend" onclick="selectMarkerTool('defend')" title="防守">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="white"><path d="M12,1L3,5v6c0,5.55,3.84,10.74,9,12c5.16-1.26,9-6.45,9-12V5L12,1z M12,11.99h7c-0.53,4.12-3.28,7.79-7,8.94V12H5V6.3 l7-3.11V11.99z"/></svg>
-              </button>
-              <button class="marker-btn ban" onclick="selectMarkerTool('ban')" title="禁止">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8 0-1.84.62-3.54 1.66-4.92L16.92 18.34C15.54 19.38 13.84 20 12 20zm8-8c0 1.84-.62 3.54-1.66 4.92L7.08 5.66C8.46 4.62 10.16 4 12 4c4.41 0 8 3.59 8 8z"/></svg>
-              </button>
-              <button class="marker-btn warn" onclick="selectMarkerTool('warn')" title="注意">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="white"><path d="M1,21h22L12,2L1,21z M13,18h-2v-2h2V18z M13,14h-2v-4h2V14z"/></svg>
-              </button>
-              <button class="marker-btn clear" onclick="selectMarkerTool('clear')" title="清除標記"></button>
+          <!-- 摺疊區 3：地圖階段與地標 -->
+          <details id="phase-section" class="tool-accordion">
+            <summary class="accordion-header">🗺 地圖階段與地標</summary>
+            <div class="accordion-body">
+              <div style="display: flex; gap: 4px; margin-bottom: 8px;">
+                <button class="phase-btn active" onclick="setPhase(1)">第一天</button>
+                <button class="phase-btn" onclick="setPhase(2)">第二天</button>
+                <button class="phase-btn" onclick="setPhase(3)">第三天</button>
+              </div>
+              <button id="landmark-toggle" onclick="toggleLandmarks()" style="width: 100%;">隱藏地標：OFF</button>
             </div>
-
-            <div style="margin-top: 5px; display: flex; align-items: center;">
-              <span style="color: #ccc; font-size: 12px; margin-right: 5px;">數值(億):</span>
-              <input type="number" id="marker-value" placeholder="選填" oninput="updateMarkerValue(this.value)" style="width: 60px; background: #333; color: white; border: 1px solid #555; border-radius: 3px; padding: 2px 4px;">
-            </div>
-          </div>
+          </details>
         </div>
 
         <!-- 公會清單列表 -->

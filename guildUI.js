@@ -72,7 +72,7 @@ function updateMapCursor() {
     if (!map) return;
     if (interactionMode === 'observe') {
         map.style.cursor = "grab";
-    } else if (isQuickFillActive && !currentMarkerTool) {
+    } else if (isQuickFillActive && (!currentMarkerTool || currentMarkerTool === 'clear')) {
         map.style.cursor = "crosshair";
     } else {
         map.style.cursor = "default";
@@ -89,8 +89,12 @@ function updateActionStatusUI() {
         return;
     }
 
-    if (currentMarkerTool) {
-        const names = { attack: "進攻標記", defend: "防守標記", ban: "禁止標記", warn: "注意標記", clear: "清除標記" };
+    if (currentMarkerTool === 'clear') {
+        const sizeLabels = { 1: "1格", 2: "7格", 3: "19格", 4: "37格" };
+        statusEl.innerText = `目前操作：清除標記 (筆刷 ${sizeLabels[currentBrushSize] || '1格'})`;
+        statusEl.className = "status-marker";
+    } else if (currentMarkerTool) {
+        const names = { attack: "進攻標記", defend: "防守標記", ban: "禁止標記", warn: "注意標記" };
         statusEl.innerText = `目前操作：${names[currentMarkerTool]}`;
         statusEl.className = "status-marker";
     } else {
@@ -156,6 +160,8 @@ function setBrushSize(size) {
     document.querySelectorAll(".brush-size-btn").forEach(btn => {
         btn.classList.toggle("active", parseInt(btn.dataset.size) === currentBrushSize);
     });
+
+    updateActionStatusUI();
 }
 
 // --- 項目 4：快速重置（一鍵清除某公會全部佔領海域） ---
@@ -277,6 +283,19 @@ function getMarkerToolStatus() {
         type: currentMarkerTool,
         value: currentMarkerValue
     };
+}
+
+// 全面清除地圖上所有戰術標記
+function clearAllMarkers() {
+    const markers = document.querySelectorAll("#mark-layer .map-marker-group");
+    if (markers.length === 0) {
+        alert("目前地圖上沒有任何戰術標記。");
+        return;
+    }
+    if (!confirm(`確定要清除地圖上所有的戰術標記嗎？\n(共 ${markers.length} 個標記將被移除)`)) {
+        return;
+    }
+    markers.forEach(m => m.remove());
 }
 
 // --- 公會狀態管理與清單渲染 ---
@@ -868,6 +887,17 @@ function renderTourStep() {
     const card = document.getElementById("tour-card");
 
     const targetEl = step.targetId ? document.getElementById(step.targetId) : null;
+    if (targetEl) {
+        // 若目標本身是摺疊區塊或位於摺疊區塊內，先展開再計算位置
+        if (targetEl.tagName === "DETAILS") {
+            targetEl.open = true;
+        }
+        const parentDetails = targetEl.closest("details");
+        if (parentDetails) {
+            parentDetails.open = true;
+        }
+    }
+
     if (targetEl && spotlight) {
         const rect = targetEl.getBoundingClientRect();
         const pad = 6;

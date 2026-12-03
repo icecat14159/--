@@ -129,25 +129,37 @@ function isGuildOccupyMode() {
            !getMarkerToolStatus().type;
 }
 
-// 高亮顯示筆刷涵蓋格子
+// 判斷目前是否處於「清除戰術標記」狀態
+function isMarkerClearMode() {
+    return typeof getInteractionMode === "function" &&
+           getInteractionMode() === "occupy" &&
+           getMarkerToolStatus().type === "clear";
+}
+
+// 高亮顯示筆刷涵蓋格子 (適用於公會佔領與大面積清除戰術標記)
 function highlightBrushHover(centerHex) {
     clearBrushHover();
-    if (!isGuildOccupyMode()) return;
+    const isOccupy = isGuildOccupyMode();
+    const isClear = isMarkerClearMode();
+    if (!isOccupy && !isClear) return;
 
     const q = parseInt(centerHex.dataset.q);
     const r = parseInt(centerHex.dataset.r);
     const hexes = getBrushHexes(q, r, getBrushSize());
 
     hexes.forEach(h => {
-        if (h.dataset.restricted !== "true" && h.dataset.type !== FEATURE_TYPES.OBSTACLE) {
-            h.classList.add("brush-hover");
-        }
+        const type = h.dataset.type;
+        if (type === FEATURE_TYPES.OBSTACLE || type === FEATURE_TYPES.BASE) return;
+        if (isOccupy && h.dataset.restricted === "true") return;
+        h.classList.add(isClear ? "brush-hover-clear" : "brush-hover");
     });
 }
 
 // 清除筆刷高亮
 function clearBrushHover() {
-    document.querySelectorAll(".hex.brush-hover").forEach(h => h.classList.remove("brush-hover"));
+    document.querySelectorAll(".hex.brush-hover, .hex.brush-hover-clear").forEach(h => {
+        h.classList.remove("brush-hover", "brush-hover-clear");
+    });
 }
 
 // 執行筆刷範圍塗抹佔領
@@ -156,6 +168,14 @@ function paintWithBrush(centerHex) {
     const r = parseInt(centerHex.dataset.r);
     const hexes = getBrushHexes(q, r, getBrushSize());
     hexes.forEach(h => occupyTile(h));
+}
+
+// 執行筆刷範圍大面積清除戰術標記
+function clearMarkersWithBrush(centerHex) {
+    const q = parseInt(centerHex.dataset.q);
+    const r = parseInt(centerHex.dataset.r);
+    const hexes = getBrushHexes(q, r, getBrushSize());
+    hexes.forEach(h => placeMarker(h, "clear", ""));
 }
 
 // --- 初始化生成棋盤 ---
@@ -194,26 +214,33 @@ for (let q = 0; q < COLS; q++) {
             }
         }
         
-        // 滑鼠移入：在公會佔領狀態下顯示筆刷範圍預覽，若開啟快速佔領並按住左鍵則連續塗抹
+        // 滑鼠移入：在公會佔領或清除標記狀態下顯示筆刷範圍預覽，若開啟快速佔領並按住左鍵則連續執行
         hex.addEventListener("mouseenter", function() {
             if (isGuildOccupyMode()) {
                 highlightBrushHover(this);
                 if (getQuickFillStatus() && isMouseDown) {
                     paintWithBrush(this);
                 }
+            } else if (isMarkerClearMode()) {
+                highlightBrushHover(this);
+                if (getQuickFillStatus() && isMouseDown) {
+                    clearMarkersWithBrush(this);
+                }
             }
         });
 
-        // 點擊事件：觀察模式不觸發；佔領模式下依共用狀態執行標記或筆刷點擊佔領
+        // 點擊事件：觀察模式不觸發；佔領模式下依共用狀態執行標記(含大面積清除)或筆刷點擊佔領
         hex.addEventListener("click", function(e) {
             if (typeof getInteractionMode === "function" && getInteractionMode() === "observe") return;
-            if (getQuickFillStatus() && isGuildOccupyMode()) return; // 快速佔領改由 mousedown/mouseenter 處理
+            if (getQuickFillStatus() && (isGuildOccupyMode() || isMarkerClearMode())) return;
             
             const distMoved = Math.hypot(translateX - dragStartTranslateX, translateY - dragStartTranslateY);
             if (distMoved > 3) return; // 拖曳時不觸發點擊
             
             const markerStatus = getMarkerToolStatus();
-            if (markerStatus.type) {
+            if (markerStatus.type === "clear") {
+                clearMarkersWithBrush(this); // 依筆刷大小大面積清除戰術標記
+            } else if (markerStatus.type) {
                 placeMarker(this, markerStatus.type, markerStatus.value);
             } else {
                 paintWithBrush(this); // 同步套用筆刷大小於點擊佔領
@@ -265,6 +292,12 @@ function addFeatureImage(cx, cy, featureName) {
 
 // 地圖上建立戰術標記
 function placeMarker(hexElement, type, value) {
+    // 障礙格與公會船(公會據點)不可設置戰術標記
+    const hexType = hexElement.dataset.type;
+    if (hexType === FEATURE_TYPES.OBSTACLE || hexType === FEATURE_TYPES.BASE) {
+        return;
+    }
+
     const q = parseInt(hexElement.dataset.q);
     const r = parseInt(hexElement.dataset.r);
     
@@ -476,8 +509,8 @@ svg.addEventListener("mousedown", (e) => {
         startY = e.clientY - translateY;
         svg.style.cursor = "grabbing";
         svg.classList.add("is-interacting");
-    } else if (!getQuickFillStatus() || !isGuildOccupyMode()) {
-        // 佔領模式(非快速佔領)或標記模式：支援拖曳平移，短按於 click 觸發動作
+    } else if (!getQuickFillStatus() || (!isGuildOccupyMode() && !isMarkerClearMode())) {
+        // 佔領模式(非快速佔領)或單點標記模式：支援拖曳平移，短按於 click 觸發動作
         if (e.target.tagName === "svg" || e.target.tagName === "polygon" || e.target.id === "map-background") {
             isDragging = true;
             startX = e.clientX - translateX;
@@ -486,8 +519,12 @@ svg.addEventListener("mousedown", (e) => {
             svg.classList.add("is-interacting");
         }
     } else if (e.target.classList.contains("hex")) {
-        // 快速佔領模式：左鍵點擊立即塗抹佔領筆刷範圍
-        paintWithBrush(e.target);
+        // 快速佔領模式：左鍵點擊立即塗抹或清除筆刷範圍
+        if (isMarkerClearMode()) {
+            clearMarkersWithBrush(e.target);
+        } else {
+            paintWithBrush(e.target);
+        }
     }
 });
 

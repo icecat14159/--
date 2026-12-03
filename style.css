@@ -52,13 +52,14 @@ body {
     position: fixed;
     top: 0;
     right: 0;
-    width: 280px;
+    width: 320px;
+    max-width: 92vw;
     height: 100vh;
-    background: rgba(30, 30, 30, 0.92);
-    backdrop-filter: blur(5px);
+    background: rgba(28, 30, 34, 0.94);
+    backdrop-filter: blur(6px);
     z-index: 150;
     transition: transform 0.3s ease;
-    box-shadow: -2px 0 10px rgba(0, 0, 0, 0.5);
+    box-shadow: -2px 0 12px rgba(0, 0, 0, 0.55);
 }
 #ui-sidebar.sidebar-closed {
     transform: translateX(100%);
@@ -66,8 +67,8 @@ body {
 
 /* 側邊欄內層容器 */
 #ui-panel {
-    padding: 70px 15px 20px 15px;
-    height: calc(100% - 90px);
+    padding: 58px 14px 14px 14px;
+    height: calc(100% - 72px);
     display: flex;
     flex-direction: column;
 }
@@ -76,14 +77,15 @@ body {
 #sidebar-tabs {
     display: flex;
     border-bottom: 1px solid #555;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
+    flex-shrink: 0;
 }
 .tab-btn {
     flex: 1;
     background: transparent;
     border: none;
     color: #aaa;
-    padding: 10px;
+    padding: 8px;
     cursor: pointer;
     font-size: 14px;
     transition: all 0.2s;
@@ -99,18 +101,78 @@ body {
     font-weight: bold;
 }
 
-/* 工具面板樣式 */
+/* 工具面板樣式 (可捲動與折疊，避免擠壓下方公會列表) */
 #tool-panel {
-    margin-top: 5px;
-    padding-top: 5px;
+    flex-shrink: 0;
+    max-height: 54%;
+    overflow-y: auto;
+    padding-right: 4px;
+    margin-bottom: 6px;
+}
+#tool-panel::-webkit-scrollbar {
+    width: 5px;
+}
+#tool-panel::-webkit-scrollbar-thumb {
+    background: #555;
+    border-radius: 3px;
 }
 
-.tool-section {
+/* 摺疊區塊樣式 */
+.tool-accordion {
     background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 6px;
-    padding: 8px;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
+    overflow: hidden;
+}
+.accordion-header {
+    padding: 7px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #e0e6ed;
+    cursor: pointer;
+    user-select: none;
+    background: rgba(255, 255, 255, 0.03);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.accordion-header::-webkit-details-marker {
+    display: none;
+}
+.accordion-header::after {
+    content: "▾";
+    font-size: 12px;
+    color: #999;
+    transition: transform 0.2s;
+}
+.tool-accordion:not([open]) .accordion-header::after {
+    transform: rotate(-90deg);
+}
+.accordion-header:hover {
+    background: rgba(255, 255, 255, 0.07);
+    color: #fff;
+}
+.accordion-body {
+    padding: 8px 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+#clear-all-markers-btn {
+    padding: 4px 8px;
+    background: #632222;
+    color: #ffcccc;
+    border: 1px solid #8e3535;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+#clear-all-markers-btn:hover {
+    background: #8c2a2a;
+    color: #fff;
+    border-color: #ff5555;
 }
 
 /* 快速/筆刷佔領開關與一鍵重置按鈕 */
@@ -225,11 +287,16 @@ body {
     fill: #89a3d8bb;
 }
 
-/* 項目 3：筆刷懸停預覽外框 */
+/* 筆刷懸停預覽外框 */
 .hex.brush-hover {
     stroke: #ffffff !important;
     stroke-width: 2.5px !important;
     filter: brightness(1.3);
+}
+.hex.brush-hover-clear {
+    stroke: #ff6b6b !important;
+    stroke-width: 2.5px !important;
+    filter: brightness(1.15);
 }
 
 /* 禁區遮罩樣式 */
